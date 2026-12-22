@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-22
+
 ### Added
 
 - House room card (`custom:house-room-card`): one row as high as a tile

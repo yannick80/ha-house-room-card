@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 const CARD = "house-room-card";
-const VERSION = "0.0.1";
+const VERSION = "0.1.0";
 // CO2 in ppm: 1000 and 2000 are the guide values of the German Environment
 // Agency. The field is filled from 1400 on, so the warning stays rare.
 const CO2 = { raised: 1000, air: 1400, bad: 2000 };
