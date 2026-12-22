@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- The real card from dist/ with a mocked ha-card and made-up states. Not Home Assistant itself.
+     ?theme=light  ?lang=en  ?width=460  ?tile (a tile card on top, to compare the height)
+     README images: sh docs/render-previews.sh -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<style>
+  body { margin: 0; padding: 16px; background: #111; color: #9b9b9b; font: 12px/1.4 Roboto, -apple-system, "Segoe UI", sans-serif; }
+  body.light { background: #e8eaed; color: #555; }
+  .case { margin: 0 0 14px; }
+  .case p { margin: 0 0 4px; }
+  .cell { height: 56px; }
+  .tile { height: 56px; box-sizing: border-box; border-radius: 12px; border: 1px solid var(--ha-card-border-color); background: var(--ha-card-background); display: flex; align-items: center; padding: 0 12px; color: var(--primary-text-color); font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="cards"></div>
+<script type="module">
+  customElements.define("ha-card", class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" }).innerHTML =
+        `<style>:host{display:block;background:var(--ha-card-background,#fff);border:1px solid var(--ha-card-border-color,#e0e0e0);border-radius:12px}</style><slot></slot>`;
+    }
+  });
+  await import("../dist/house-room-card.js");
+  const q = new URLSearchParams(location.search);
+  const light = q.get("theme") === "light";
+  document.body.classList.toggle("light", light);
+  const vars = light
+    ? { "ha-card-background": "#fff", "primary-text-color": "#212121", "secondary-text-color": "#727272", "ha-card-border-color": "rgba(0,0,0,0.12)" }
+    : { "ha-card-background": "#1c1c1c", "primary-text-color": "#e1e1e1", "secondary-text-color": "#9b9b9b", "ha-card-border-color": "rgba(225,225,225,0.12)" };
+  Object.keys(vars).forEach((k) => document.documentElement.style.setProperty(`--${k}`, vars[k]));
+  const width = Number(q.get("width") || 460);
+  const H = "climate.room", C = "sensor.co2";
+  const en = q.get("lang") === "en";
+  const CASES = [
+    [en ? "Heating at rest, air is fine" : "Heizung ruht, Luft gut", { cur: 22.3, set: 22, valve: 0, co2: 640 }],
+    [en ? "Valve 4 % open: not orange yet" : "Ventil 4 % – noch nicht orange", { cur: 21.9, set: 22, valve: 4, co2: 870 }],
+    [en ? "Heating (valve 23 %), CO₂ raised" : "Heizt (Ventil 23 %), CO₂ erhöht", { cur: 21.2, set: 22, valve: 23, co2: 1198 }],
+    [en ? "Heating, from 1400 ppm: air the room" : "Heizt, ab 1400 ppm: Lüften", { cur: 20.6, set: 22, valve: 63, co2: 1460 }],
+    [en ? "Window open, red from 2000 ppm" : "Fenster offen, ab 2000 ppm rot", { cur: 19.4, set: 12, valve: 0, co2: 2150, window: "OPEN" }],
+    [en ? "Thermostat off, sensor gone" : "Thermostat aus, Sensor weg", { cur: 18.7, set: 5, valve: 0, state: "off", co2: "unavailable" }],
+  ];
+  const root = document.getElementById("cards");
+  if (q.has("tile")) {
+    const tile = document.createElement("div");
+    tile.className = "case"; tile.style.width = width + "px";
+    tile.innerHTML = `<p>${en ? "For comparison: a tile card (56 px)" : "Zum Vergleich: Höhe einer Tile-Karte (56 px)"}</p><div class="tile">Tile</div>`;
+    root.appendChild(tile);
+  }
+  CASES.forEach(([title, c]) => {
+    const box = document.createElement("div");
+    box.className = "case"; box.style.width = width + "px";
+    box.innerHTML = `<p>${title}</p><div class="cell"></div>`;
+    const card = document.createElement("house-room-card");
+    card.setConfig({ heating: H, co2: C });
+    card.hass = {
+      locale: { language: en ? "en" : "de" }, themes: { darkMode: !light },
+      states: {
+        [H]: { state: c.state || "auto", attributes: { current_temperature: c.cur, temperature: c.set, valve_position: c.valve, window_state: c.window || "CLOSED", hvac_action: "idle" } },
+        [C]: { state: String(c.co2), attributes: { device_class: "carbon_dioxide" } },
+      },
+    };
+    box.querySelector(".cell").appendChild(card);
+    root.appendChild(box);
+  });
+</script>
+</body>
+</html>
